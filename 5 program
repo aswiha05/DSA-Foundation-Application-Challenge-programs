@@ -1,0 +1,126 @@
+//LRU cache 
+typedef struct Node {
+    int key;
+    int value;
+    struct Node* prev;
+    struct Node* next;
+} Node;
+
+typedef struct {
+    int capacity;
+    int size;
+    Node* head;
+    Node* tail;
+} LRUCache;
+
+Node* createNode(int key, int value)
+{
+    Node* node = (Node*)malloc(sizeof(Node));
+
+    node->key = key;
+    node->value = value;
+    node->prev = NULL;
+    node->next = NULL;
+
+    return node;
+}
+
+void removeNode(Node* node)
+{
+    node->prev->next = node->next;
+    node->next->prev = node->prev;
+}
+
+void insertFront(LRUCache* obj, Node* node)
+{
+    node->next = obj->head->next;
+    node->prev = obj->head;
+
+    obj->head->next->prev = node;
+    obj->head->next = node;
+}
+
+Node* findNode(LRUCache* obj, int key)
+{
+    Node* current = obj->head->next;
+
+    while (current != obj->tail)
+    {
+        if (current->key == key)
+            return current;
+
+        current = current->next;
+    }
+
+    return NULL;
+}
+
+LRUCache* lRUCacheCreate(int capacity)
+{
+    LRUCache* obj = (LRUCache*)malloc(sizeof(LRUCache));
+
+    obj->capacity = capacity;
+    obj->size = 0;
+
+    obj->head = createNode(0, 0);
+    obj->tail = createNode(0, 0);
+
+    obj->head->next = obj->tail;
+    obj->tail->prev = obj->head;
+
+    return obj;
+}
+
+int lRUCacheGet(LRUCache* obj, int key)
+{
+    Node* node = findNode(obj, key);
+
+    if (node == NULL)
+        return -1;
+
+    removeNode(node);
+    insertFront(obj, node);
+
+    return node->value;
+}
+
+void lRUCachePut(LRUCache* obj, int key, int value)
+{
+    Node* node = findNode(obj, key);
+
+    if (node != NULL)
+    {
+        node->value = value;
+        removeNode(node);
+        insertFront(obj, node);
+        return;
+    }
+
+    node = createNode(key, value);
+    insertFront(obj, node);
+    obj->size++;
+
+    if (obj->size > obj->capacity)
+    {
+        Node* lru = obj->tail->prev;
+
+        removeNode(lru);
+        free(lru);
+
+        obj->size--;
+    }
+}
+
+void lRUCacheFree(LRUCache* obj)
+{
+    Node* current = obj->head;
+
+    while (current != NULL)
+    {
+        Node* temp = current;
+        current = current->next;
+        free(temp);
+    }
+
+    free(obj);
+}
